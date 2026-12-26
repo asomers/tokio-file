@@ -31,7 +31,14 @@ impl<T: mio_aio::SourceApi> AioSource for TokioSource<T> {
 
 #[must_use = "futures do nothing unless polled"]
 #[derive(Debug)]
-/// Future type used by all methods of [`File`].
+/// Future type used by all [`AioFileExt`] methods.
+///
+/// After the first poll, the kernel owns the AIO control block until the
+/// operation completes.  The future must be driven to completion.  Dropping it
+/// while the operation is in progress panics.
+///
+/// Do not wrap these futures in `tokio::time::timeout`, `select!`, or task
+/// abort.  Those drop the future before `aio_return` runs.
 pub struct TokioFileFut<T: mio_aio::SourceApi>(Aio<TokioSource<T>>);
 
 impl<T: mio_aio::SourceApi> Future for TokioFileFut<T> {
@@ -87,6 +94,14 @@ pub type WriteAt<'a> = TokioFileFut<mio_aio::WriteAt<'a>>;
 pub type WritevAt<'a> = TokioFileFut<mio_aio::WritevAt<'a>>;
 
 /// Adds POSIX AIO-based asynchronous methods to files.
+///
+/// Each method returns a future that must be `.await`ed to completion.  After
+/// the first poll, dropping the future panics because the kernel still holds
+/// the AIO control block.  Cancellation (`timeout`, `select!`, abort) is not
+/// supported.
+///
+/// Methods must be called from within a Tokio runtime; they register with the
+/// current reactor.
 pub trait AioFileExt: AsFd {
     /// Asynchronous equivalent of `std::fs::File::read_at`
     ///
@@ -144,13 +159,12 @@ pub trait AioFileExt: AsFd {
     /// - `Ok(x)`:  The operation was successfully created.  The future may be
     ///             polled and will eventually return the final status of the
     ///             operation.
-    /// - `Err(x)`: An error occurred before issueing the operation.  The result
+    /// - `Err(x)`: An error occurred before issuing the operation.  The result
     ///             may be `drop`ped.
     ///
     /// # Examples
     ///
     /// ```
-    /// use std::borrow::BorrowMut;
     /// use std::fs;
     /// use std::io::{IoSliceMut, Write};
     /// use tempfile::TempDir;
@@ -176,7 +190,7 @@ pub trait AioFileExt: AsFd {
     ///     .read(true)
     ///     .open(path)
     ///     .unwrap();
-    /// let mut r = file.readv_at(&mut rbufs[..], 2).unwrap().await.unwrap();
+    /// let r = file.readv_at(&mut rbufs[..], 2).unwrap().await.unwrap();
     ///
     /// assert_eq!(l0 + l1, r);
     /// assert_eq!(&rbuf0[..], &EXPECT0[..]);
@@ -199,7 +213,6 @@ pub trait AioFileExt: AsFd {
     /// # Examples
     ///
     /// ```
-    /// use std::borrow::BorrowMut;
     /// use std::fs;
     /// use std::io::Write;
     /// use tempfile::TempDir;
@@ -215,7 +228,7 @@ pub trait AioFileExt: AsFd {
     ///     .create(true)
     ///     .open(path)
     ///     .unwrap();
-    /// let r = AioFileExt::sync_all(&file).unwrap().await.unwrap();
+    /// AioFileExt::sync_all(&file).unwrap().await.unwrap();
     /// # }
     /// ```
     // TODO: add sync_all_data, for supported operating systems
@@ -285,7 +298,7 @@ pub trait AioFileExt: AsFd {
     /// - `Ok(x)`:  The operation was successfully created.  The future may be
     ///             polled and will eventually return the final status of the
     ///             operation.
-    /// - `Err(x)`: An error occurred before issueing the operation.  The result
+    /// - `Err(x)`: An error occurred before issuing the operation.  The result
     ///             may be `drop`ped.
     ///
     /// # Examples
@@ -320,6 +333,7 @@ pub trait AioFileExt: AsFd {
     /// assert_eq!(len, EXPECT.len());
     /// assert_eq!(rbuf, EXPECT);
     /// # }
+    /// ```
     fn writev_at<'a>(
         &'a self,
         bufs: &[IoSlice<'a>],

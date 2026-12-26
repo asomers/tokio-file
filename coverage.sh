@@ -8,7 +8,7 @@
 # rustup component add llvm-tools-preview
 #
 # Usage:
-# tools/coverage.sh
+# ./coverage.sh
 
 TOOLCHAIN=nightly
 

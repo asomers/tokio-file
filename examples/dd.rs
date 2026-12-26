@@ -71,10 +71,11 @@ async fn main() {
     let ddr = &dd;
 
     // Note: this simple example will fail if infile isn't big enough.  A
-    // robust program would use try_for_each instead of for_each so it can
-    // exit early.
+    // robust program would use try_for_each_concurrent instead so it can
+    // exit early.  Several operations run at once; dropping an in-flight
+    // future would panic, so every read/write is awaited to completion.
     stream::iter(0..dd.count)
-        .for_each(|blocknum: usize| async move {
+        .for_each_concurrent(8, |blocknum: usize| async move {
             let mut rbuf = vec![0; bs];
             let ofs: u64 = (ddr.bs * blocknum) as u64;
             ddr.infile

@@ -1,5 +1,11 @@
 ## [Unreleased] - ReleaseDate
 
+### Changed
+
+- Various documentation improvements
+
+- Disable Tokio's default features.  Only `net` is required at runtime.
+
 ## [0.11.1] - 2026-11-09
 
 ### Changed

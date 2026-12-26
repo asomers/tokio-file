@@ -1,9 +1,13 @@
 // vim: tw=80
 //! Asynchronous File I/O module for Tokio
 //!
-//! This module provides methods for asynchronous file I/O.  On BSD-based
-//! operating systems, it uses mio-aio.  On Linux, it could use libaio, but that
-//! isn't implemented yet.
+//! This crate provides asynchronous file I/O for Tokio on FreeBSD, using POSIX
+//! AIO via [`mio-aio`](https://docs.rs/mio-aio).  It does not work on Linux,
+//! macOS, or other operating systems.
+//!
+//! Futures returned by [`AioFileExt`] must be driven to completion.  After the
+//! first poll they correspond to an in-kernel AIO operation; dropping one at
+//! that point panics.  Do not wrap them in `timeout`, `select!`, or similar.
 //!
 //! # Examples
 //!
