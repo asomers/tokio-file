@@ -6,15 +6,15 @@ mixed with all other Future types within the Tokio reactor.
 [![Build Status](https://github.com/asomers/tokio-file/workflows/CI/badge.svg)](https://github.com/asomers/tokio-file/actions)
 [![Crates.io](https://img.shields.io/crates/v/tokio-file.svg)](https://crates.io/crates/tokio-file)
 
-[Documentation](https://docs.rs/crate/tokio-file)
+[Documentation](https://docs.rs/tokio-file)
 
 [tokio]: https://github.com/tokio-rs/tokio
 
 ```toml
 # Cargo.toml
-[depdendencies]
-tokio = "1.0.0"
-tokio-file = "0.11.0"
+[dependencies]
+tokio = { version = "1.52", features = ["net"] }
+tokio-file = "0.11.1"
 ```
 
 # Usage
@@ -25,14 +25,10 @@ running the resulting futures in the tokio reactor.
 
 # Platforms
 
-`tokio-file` version 0.10 works on FreeBSD, using the `mio-aio` crate.  It will
-probably also work on DragonflyBSD and OSX.  It does not work on Linux.  The
-`tokio-file` API can be supported on Linux, but it will need a completely
-different backend.  Instead of using POSIX AIO as `mio-aio` does, Linux will
-need a `mio-libaio` crate, that uses Linux's nonstandard libaio with an eventfd
-for notifications.  That's the approach taken by [seastar].
-
-[seastar]: http://www.seastar-project.org/
+`tokio-file` works on FreeBSD, using the `mio-aio` crate and Tokio's kqueue
+reactor.  It does not work on Linux, macOS, or other BSDs.  The API could be
+supported on Linux with a different backend (Linux libaio or io_uring and an
+eventfd), but that is not implemented.
 
 # License
 
